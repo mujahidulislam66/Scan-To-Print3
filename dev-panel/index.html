@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scan to Print — Developer Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      margin: 0;
+      padding: 18px;
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: auto;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h1, h2, h3 {
+      margin: 0 0 8px;
+      color: #38bdf8;
+    }
+    .sub {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+    input, select, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      font-size: 14px;
+    }
+    input, select {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    button {
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+      background: #0284c7;
+    }
+    button:hover { background: #0369a1; }
+    .btn-green { background: #16a34a; }
+    .btn-green:hover { background: #15803d; }
+    .btn-red { background: #dc2626; }
+    .btn-red:hover { background: #b91c1c; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .stat {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .stat-k { font-size: 12px; color: #94a3b8; }
+    .stat-v { font-size: 24px; font-weight: bold; color: #38bdf8; margin-top: 4px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid #334155;
+      padding: 9px 10px;
+      text-align: left;
+    }
+    th {
+      background: #0f172a;
+      color: #7dd3fc;
+    }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: bold;
+      display: inline-block;
+    }
+    .b-pending { background: #b45309; color: #fff; }
+    .b-approved { background: #15803d; color: #fff; }
+    .b-rejected { background: #b91c1c; color: #fff; }
+    .msg {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      display: none;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Scan to Print — Developer Panel</h1>
+      <div class="sub">মোট দোকানদারের হিসাব, দোকান তালিকা, PIN ও পেমেন্ট অনুমোদন • Developer: Mujahidul Islam (@mujahidulislam66)</div>
+
+      <div class="row">
+        <div>
+          <label for="devSecret">DEV_SECRET</label>
+          <input type="password" id="devSecret" placeholder="MY_SUPER_DEV_KEY_123" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button type="button" class="btn-green" onclick="loadAllDevData()">ড্যাশবোর্ড লোড করুন</button>
+        </div>
+      </div>
+
+      <div id="msgBox" class="msg"></div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-k">মোট দোকানদার (Total Shops)</div>
+          <div class="stat-v" id="totalShopsCount">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">মোবাইল নম্বর যুক্ত দোকান</div>
+          <div class="stat-v" id="activePhoneShopsCount" style="color:#4ade80;">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Pending পেমেন্ট রিকোয়েস্ট</div>
+          <div class="stat-v" id="pendingPayCount" style="color:#fbbf24;">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">সকল দোকানদারের তালিকা (All Shops)</h3>
+        <input type="text" id="shopSearch" placeholder="দোকানের নাম, Shop ID বা নম্বর দিয়ে খুঁজুন..." oninput="filterShopsTable()" style="max-width:300px;" />
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Shop ID</th>
+              <th>দোকানের নাম</th>
+              <th>মোবাইল নম্বর</th>
+              <th>PIN (পাসওয়ার্ড)</th>
+              <th>PC ID</th>
+              <th>প্ল্যান / স্ট্যাটাস</th>
+              <th>তৈরির সময়</th>
+            </tr>
+          </thead>
+          <tbody id="shopsTableBody">
+            <tr><td colspan="7">DEV_SECRET দিয়ে লোড করুন।</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <h3 style="margin:0;">পেমেন্ট রিকোয়েস্টসমূহ (Payment Requests)</h3>
+        <select id="payFilter" onchange="loadPayments()" style="max-width:180px;">
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="all">All</option>
+        </select>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Shop ID</th>
+              <th>Plan</th>
+              <th>Amount</th>
+              <th>Method</th>
+              <th>Sender</th>
+              <th>TrxID</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="paymentsTableBody">
+            <tr><td colspan="9">কোনো পেমেন্ট তথ্য লোড হয়নি।</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BASE = window.location.origin;
+    let allShopsList = [];
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showMsg(text, isErr = false) {
+      const el = document.getElementById("msgBox");
+      el.style.display = "block";
+      el.style.background = isErr ? "#7f1d1d" : "#14532d";
+      el.style.color = "#fff";
+      el.textContent = text;
+    }
+
+    function getSecret() {
+      return document.getElementById("devSecret").value.trim();
+    }
+
+    function getShopStatusBadge(s) {
+      const now = Date.now();
+      if (Number(s.is_lifetime_free) === 1) {
+        return `<span class="badge b-approved">LIFETIME FREE</span>`;
+      }
+      if (Number(s.subscription_ends_at || 0) > now) {
+        return `<span class="badge b-approved">PAID (${esc(s.plan_type || "ACTIVE")})</span>`;
+      }
+      if (Number(s.trial_ends_at || 0) > now) {
+        return `<span class="badge b-pending">3-DAY TRIAL</span>`;
+      }
+      return `<span class="badge b-rejected">EXPIRED</span>`;
+    }
+
+    function renderShopsTable(list) {
+      const tbody = document.getElementById("shopsTableBody");
+      if (!Array.isArray(list) || !list.length) {
+        tbody.innerHTML = `<tr><td colspan="7">কোনো দোকান পাওয়া যায়নি।</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list
+        .map((s) => {
+          const dt = s.created_at ? new Date(Number(s.created_at)).toLocaleString("bn-BD") : "-";
+          return `
+            <tr>
+              <td><strong>${esc(s.shop_code)}</strong></td>
+              <td>${esc(s.shop_name)}</td>
+              <td>${esc(s.owner_phone || "-")}</td>
+              <td><strong>${esc(s.owner_pin || "-")}</strong></td>
+              <td>${esc(s.last_pc_id || "-")}</td>
+              <td>${getShopStatusBadge(s)}</td>
+              <td>${esc(dt)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function filterShopsTable() {
+      const q = document.getElementById("shopSearch").value.trim().toLowerCase();
+      if (!q) {
+        renderShopsTable(allShopsList);
+        return;
+      }
+      const filtered = allShopsList.filter((s) =>
+        `${s.shop_code} ${s.shop_name} ${s.owner_phone || ""} ${s.owner_pin || ""} ${s.last_pc_id || ""}`
+          .toLowerCase()
+          .includes(q)
+      );
+      renderShopsTable(filtered);
+    }
+
+    async function loadShops() {
+      const secret = getSecret();
+      const res = await fetch(`${BASE}/api/dev/shops`, {
+        headers: { "x-dev-secret": secret },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "দোকান তালিকা লোড করা যায়নি।");
+
+      allShopsList = Array.isArray(data.shops) ? data.shops : [];
+      document.getElementById("totalShopsCount").textContent = String(allShopsList.length);
+      const withPhone = allShopsList.filter((s) => String(s.owner_phone || "").trim() !== "").length;
+      document.getElementById("activePhoneShopsCount").textContent = String(withPhone);
+      filterShopsTable();
+    }
+
+    async function loadPayments() {
+      const secret = getSecret();
+      if (!secret) return;
+      const st = document.getElementById("payFilter").value;
+
+      try {
+        const res = await fetch(`${BASE}/api/dev/payments?status=${encodeURIComponent(st)}`, {
+          headers: { "x-dev-secret": secret },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "পেমেন্ট তালিকা লোড করা যায়নি।");
+
+        const rows = Array.isArray(data.payments) ? data.payments : [];
+        if (st === "pending") {
+          document.getElementById("pendingPayCount").textContent = String(rows.length);
+        }
+
+        const tbody = document.getElementById("paymentsTableBody");
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="9">কোনো পেমেন্ট রিকোয়েস্ট নেই।</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = rows
+          .map((p) => {
+            const pSt = String(p.status || "pending").toLowerCase();
+            const badgeCls = pSt === "approved" ? "b-approved" : pSt === "rejected" ? "b-rejected" : "b-pending";
+            const actHtml =
+              pSt === "pending"
+                ? `<button type="button" class="btn-green" style="width:auto;padding:6px 10px;" onclick="verifyPayment(${Number(p.id)}, 'approve')">Approve</button>
+                   <button type="button" class="btn-red" style="width:auto;padding:6px 10px;margin-top:4px;" onclick="verifyPayment(${Number(p.id)}, 'reject')">Reject</button>`
+                : "-";
+
+            return `
+              <tr>
+                <td>${Number(p.id)}</td>
+                <td><strong>${esc(p.shop_code)}</strong></td>
+                <td>${esc(p.plan_code)}</td>
+                <td>${Number(p.amount_bdt)} BDT</td>
+                <td>${esc(String(p.method || "").toUpperCase())}</td>
+                <td>${esc(p.sender_number)}</td>
+                <td>${esc(p.trx_id)}</td>
+                <td><span class="badge ${badgeCls}">${esc(pSt.toUpperCase())}</span></td>
+                <td>${actHtml}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    }
+
+    async function verifyPayment(payment_id, decision) {
+      const secret = getSecret();
+      try {
+        const res = await fetch(`${BASE}/api/dev/verify-payment`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-dev-secret": secret,
+          },
+          body: JSON.stringify({ payment_id, decision }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "অ্যাকশন ব্যর্থ হয়েছে।");
+        showMsg(`Payment #${payment_id} ${decision} হয়েছে।`);
+        await loadAllDevData();
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    }
+
+    async function loadAllDevData() {
+      const secret = getSecret();
+      if (!secret) {
+        showMsg("আগে DEV_SECRET দিন।", true);
+        return;
+      }
+      localStorage.setItem("scan_to_print_dev_secret", secret);
+      try {
+        await Promise.all([loadShops(), loadPayments()]);
+        showMsg("ডেভেলপার ড্যাশবোর্ড সফলভাবে লোড হয়েছে।");
+      } catch (err) {
+        showMsg(err.message, true);
+      }
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const saved = localStorage.getItem("scan_to_print_dev_secret");
+      if (saved) {
+        document.getElementById("devSecret").value = saved;
+        loadAllDevData();
+      }
+    });
+  </script>
+</body>
+</html>
